@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgis/postgis:15-3.3
+    container_name: sart_db
+    restart: always
+    environment:
+      POSTGRES_USER: sart_admin
+      POSTGRES_PASSWORD: sart_password
+      POSTGRES_DB: sart_junin
+    ports:
+      - "5432:5432"
+    volumes:
+      - sart_db_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  backend:
+    build: ./backend
+    container_name: sart_backend
+    restart: always
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql://sart_admin:sart_password@db:5432/sart_junin
+
+  frontend:
+    build: ./frontend
+    container_name: sart_frontend
+    restart: always
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  sart_db_data:

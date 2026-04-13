@@ -1,0 +1,27 @@
+# Entornos de Python
+venv/
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+dist/
+.DS_Store
+
+# Logs y entornos
+*.log
+.env
+.idea/
+.vscode/
+
+# Archivos de entorno y bases de datos locales
+.env
+*.db
+backend/sart_local.db
+
+# Archivos temporales de Python
+__pycache__/
+*.pyc
+
+# Dependencias de Node
+node_modules/
