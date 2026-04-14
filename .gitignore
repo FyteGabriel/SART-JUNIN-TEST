@@ -28,3 +28,6 @@ __pycache__/
 node_modules/
 
 *.tar
+backend_final.tar
+db_sart.tar
+frontend_final.tar
