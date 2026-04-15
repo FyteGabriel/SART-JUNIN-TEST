@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { ShieldAlert, Eye, EyeOff, Lock, User } from 'lucide-react';
+import type { UserRole } from '../types';
 
 interface LoginPageProps {
-  onLogin: (role: 'citizen' | 'admin') => void;
+  onLogin: (role: UserRole) => void;
 }
 
 const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {

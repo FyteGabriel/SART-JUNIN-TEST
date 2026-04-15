@@ -1,17 +1,17 @@
 -- Habilitar extensión PostGIS
 CREATE EXTENSION IF NOT EXISTS postgis;
 
--- Tabla de incidentes
+-- Tabla de incidentes (Coincide con SQLAlchemy DBIncident)
 CREATE TABLE incidentes (
     id SERIAL PRIMARY KEY,
     tipo VARCHAR(100) NOT NULL,
-    descripcion TEXT,
-    fecha_reporte TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    geom GEOMETRY(Point, 4326) NOT NULL -- Coordenadas (longitud, latitud)
+    gravedad VARCHAR(50),
+    latitud DOUBLE PRECISION,
+    longitud DOUBLE PRECISION,
+    estado VARCHAR(50),
+    timestamp DOUBLE PRECISION,
+    history JSON
 );
-
--- Crear índice espacial para búsquedas eficientes
-CREATE INDEX idx_incidentes_geom ON incidentes USING GIST (geom);
 
 -- Tabla de zonas de riesgo (polígonos)
 CREATE TABLE zonas_riesgo (
@@ -25,8 +25,8 @@ CREATE TABLE zonas_riesgo (
 CREATE INDEX idx_zonas_riesgo_geom ON zonas_riesgo USING GIST (geom);
 
 -- Insertar datos de prueba
-INSERT INTO incidentes (tipo, geom) 
-VALUES ('Desborde Río', ST_SetSRID(ST_MakePoint(-75.2058, -12.0651), 4326));
+INSERT INTO incidentes (tipo, gravedad, latitud, longitud, estado, timestamp, history) 
+VALUES ('Desborde Río', 'Alta', -12.0651, -75.2058, 'Activo', EXTRACT(EPOCH FROM NOW()), '[]');
 
 INSERT INTO zonas_riesgo (nombre, nivel_riesgo, geom)
 VALUES (

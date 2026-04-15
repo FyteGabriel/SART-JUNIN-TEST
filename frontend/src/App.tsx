@@ -4,20 +4,16 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import {
   AlertCircle, ShieldAlert, CheckCircle2, Activity, LogOut,
-  Users, Radio, Bell, Map, BarChart2, Zap, Truck, Crosshair, MapPin, Search, Package, HardHat
+  Radio, Map as MapIcon, BarChart2, Truck, MapPin, Package, HardHat
 } from 'lucide-react';
-import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  Cell, PieChart, Pie, Legend
-} from 'recharts';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
-import type { Incident, UserRole } from './types';
+import type { UserRole } from './types';
 import LoginPage from './components/LoginPage';
 import WeatherWidget from './components/WeatherWidget';
 import { useWebsocketsAndIncidents } from './hooks/useWebSocket';
 
-const API_URL = 'http://localhost:8000/api/incidents';
+const API_URL = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:8000/api/incidents`;
 const CENTER_JUNIN: [number, number] = [-12.06, -75.20];
 const FLOOD_ZONE: [number, number][] = [
   [-12.05, -75.21], [-12.05, -75.19], [-12.07, -75.19], [-12.07, -75.21]
@@ -31,15 +27,6 @@ function getDistanceFromLatLonInKm(lat1: number, lon1: number, lat2: number, lon
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
   return R * c; 
 }
-
-const getSuggestedEquip = (tipo: string, gravedad: string) => {
-  if (tipo === 'Inundación' && gravedad === 'Alta') return '2 Lanchas, 4 Motobombas, 10 Rescatistas';
-  if (tipo === 'Inundación') return 'Cuerdas, 2 Motobombas, 5 Rescatistas';
-  if (tipo === 'Deslizamiento' && gravedad === 'Alta') return 'Maquinaria Pesada, Perros Rescate, 15 Personas';
-  if (tipo === 'Sismo') return 'Equipo estructural, paramédicos, perros de rescate';
-  if (tipo === 'Incendio') return '2 Camiones Cisterna, 10 Bomberos, Espuma retardante';
-  return 'Unidad de Respuesta Rápida, Botiquín Traumas, 3 Paramédicos';
-};
 
 const createCustomIcon = (gravedad: string, isPlacing = false) => {
   const colors: Record<string, string> = { Alta: '#dc2626', Media: '#d97706', Baja: '#16a34a' };
@@ -83,7 +70,7 @@ function App() {
   // Currently selected incident for flying to and showing history
   const [selectedIncidentId, setSelectedIncidentId] = useState<number | null>(null);
 
-  const { incidents, loading, updateStatus } = useWebsocketsAndIncidents(API_URL);
+  const { incidents, updateStatus } = useWebsocketsAndIncidents(API_URL);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
 
   const showError = (msg: string) => { setErrorMsg(msg); setTimeout(() => setErrorMsg(''), 4000); };
@@ -93,7 +80,7 @@ function App() {
     if (role === 'citizen') {
       navigator.geolocation.getCurrentPosition(
         (pos) => { setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }); showSuccess("Ubicación GPS sincronizada."); },
-        () => { showError("GPS bloqueado: Vista global."); }
+        () => { showError("GPS bloqueado o no disponible: Vista global."); }
       );
     }
   }, [role]);
@@ -102,7 +89,7 @@ function App() {
     if (role === 'admin') return incidents;
     if (role === 'brigada') return incidents.filter(i => ['Despachado', 'En Camino'].includes(i.estado));
     if (userLocation) {
-      return incidents.filter(i => getDistanceFromLatLonInKm(userLocation.lat, userLocation.lng, i.latitud, i.longitud) <= 5.0 && i.estado !== 'Atendido');
+      return incidents.filter(i => getDistanceFromLatLonInKm(userLocation.lat, userLocation.lng, i.latitud, i.longitud) <= 15.0 && i.estado !== 'Atendido');
     }
     return incidents.filter(i => i.estado !== 'Atendido');
   }, [incidents, role, userLocation]);
@@ -119,7 +106,8 @@ function App() {
         body: JSON.stringify({ tipo: formData.tipo, gravedad: formData.gravedad, latitud: reportCoords.lat, longitud: reportCoords.lng }),
       });
       if (res.ok) { setReportCoords(null); showSuccess('Alerta emitida.'); }
-    } catch { showError('No se pudo enviar el reporte.'); }
+      else { showError('No se pudo enviar el reporte.'); }
+    } catch { showError('Error de red al enviar el reporte.'); }
   };
 
   const selectedIncTarget = incidents.find(i => i.id === selectedIncidentId) ? 
@@ -135,14 +123,15 @@ function App() {
           <ShieldAlert size={20} strokeWidth={2.5} className="brand-icon" />
           <span className="brand-name">SART-JUNIN</span>
           {role === 'admin' && <span className="admin-badge">COER Admin</span>}
+          {role === 'brigada' && <span className="admin-badge" style={{background:'#d97706'}}>Brigada</span>}
         </div>
         <div className="topnav-center"><WeatherWidget lat={CENTER_JUNIN[0]} lng={CENTER_JUNIN[1]} compact /></div>
         <div className="topnav-actions">
           <div className="status-dot-wrap">
             <span className="status-dot" style={{background:'#10b981', boxShadow:'0 0 0 2px rgba(16,185,129,.25)'}} />
-            <span className="status-label">Conectado (PostgreSQL)</span>
+            <span className="status-label">En Línea</span>
           </div>
-          <button className="logout-btn" onClick={() => { setRole(null); setUserLocation(null); }} title="Salir"><LogOut size={16} /></button>
+          <button className="logout-btn" onClick={() => { setRole(null); setUserLocation(null); setReportCoords(null); }} title="Salir"><LogOut size={16} /></button>
         </div>
       </nav>
 
@@ -152,7 +141,7 @@ function App() {
         {role === 'admin' && (
           <aside className="sidebar">
             <div className="sidebar-tabs">
-              {([['map', Map, 'Supervisión'], ['stats', BarChart2, 'Metadatos'], ['inventory', Package, 'Recursos'], ['brigades', HardHat, 'Brigadas']] as const).map(([tab, Icon, label]) => (
+              {([['map', MapIcon, 'Supervisión'], ['stats', BarChart2, 'Metadatos'], ['inventory', Package, 'Recursos'], ['brigades', HardHat, 'Brigadas']] as const).map(([tab, Icon, label]) => (
                 <button key={tab} className={`stab ${activeTab === tab ? 'active' : ''}`} onClick={() => setActiveTab(tab)}>
                   <Icon size={16} /> {label}
                 </button>
@@ -229,13 +218,13 @@ function App() {
           </aside>
         )}
 
-        {/* ─── CITIZEN LAYOUT / SIDEBAR FIXED RIGHT ─── */}
+        {/* ─── CITIZEN / BRIGADA LAYOUT ─── */}
         <div className="citizen-layout" style={{flex: 1, position: 'relative'}}>
           
           <main className="map-area">
             <MapContainer center={userLocation ? [userLocation.lat, userLocation.lng] : CENTER_JUNIN} zoom={14} style={{ height: '100%', width: '100%' }} zoomControl={false}>
               <TileLayer url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png" attribution="&copy; CARTO" />
-              <MapClickHandler active={role === 'citizen' || role === 'admin'} onMapClick={(lat, lng) => setReportCoords({ lat, lng })} />
+              <MapClickHandler active={role === 'citizen'} onMapClick={(lat, lng) => setReportCoords({ lat, lng })} />
               
               <FlyToIncident target={selectedIncTarget} />
 
@@ -254,7 +243,7 @@ function App() {
                 </Marker>
               ))}
 
-              {reportCoords && (role === 'citizen' || role === 'admin') && (
+              {reportCoords && role === 'citizen' && (
                 <Marker position={[reportCoords.lat, reportCoords.lng]} icon={createCustomIcon(formData.gravedad, true)} />
               )}
             </MapContainer>
@@ -278,15 +267,17 @@ function App() {
             )}
           </main>
 
-          {/* RIGHT SIDE CITIZEN BAR */}
-          {role === 'citizen' && (
+          {/* RIGHT SIDE CITIZEN OR BRIGADA BAR */}
+          {(role === 'citizen' || role === 'brigada') && (
             <aside className="citizen-sidebar">
               <div className="citizen-sidebar-header">
-                <h2><MapPin size={20} color="#6366f1" /> Alertas Cercanas</h2>
-                <p style={{fontSize:'0.8rem', color:'#6b7280', marginTop:'4px'}}>A 5km a la redonda de tu posición.</p>
+                <h2>{role === 'brigada' ? <><Truck size={20} color="#d97706" /> Misiones Asignadas</> : <><MapPin size={20} color="#6366f1" /> Alertas Cercanas</>}</h2>
+                <p style={{fontSize:'0.8rem', color:'#6b7280', marginTop:'4px'}}>
+                  {role === 'brigada' ? 'Tus casos a atender.' : 'A 15km a la redonda de tu posición.'}
+                </p>
               </div>
               <div className="citizen-alerts-list">
-                {displayIncidents.length === 0 && <p className="inc-empty">Tu zona está segura. 🛡️</p>}
+                {displayIncidents.length === 0 && <p className="inc-empty">{role === 'brigada' ? "Sin misiones pendientes." : "Tu zona está segura. 🛡️"}</p>}
                 
                 {displayIncidents.map(inc => {
                   const isSelected = selectedIncidentId === inc.id;
@@ -300,6 +291,24 @@ function App() {
                         <span className="tag tag-active" style={{background: 'transparent', border:'1px solid #e5e7eb', color:'#374151'}}>{inc.estado}</span>
                       </div>
                       
+                      {role === 'brigada' && inc.estado === 'Despachado' && (
+                        <div style={{marginTop: '10px'}}>
+                          <button className="action-btn" style={{background: '#d97706', color: 'white', width: '100%', padding: '6px', borderRadius: '4px', border: 'none', cursor: 'pointer'}} 
+                              onClick={(e) => { e.stopPropagation(); updateStatus(inc.id, 'En Camino'); showSuccess(`Misión ${inc.id} aceptada`); }}>
+                              Aceptar y dirigirse
+                          </button>
+                        </div>
+                      )}
+
+                      {role === 'brigada' && inc.estado === 'En Camino' && (
+                        <div style={{marginTop: '10px'}}>
+                          <button className="action-btn" style={{background: '#10b981', color: 'white', width: '100%', padding: '6px', borderRadius: '4px', border: 'none', cursor: 'pointer'}} 
+                              onClick={(e) => { e.stopPropagation(); updateStatus(inc.id, 'Atendido'); showSuccess(`Misión ${inc.id} completada`); }}>
+                              Marcar como Atendido
+                          </button>
+                        </div>
+                      )}
+
                       {/* TIMELINE (History) expands here */}
                       {isSelected && (
                          <div className="timeline">

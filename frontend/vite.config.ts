@@ -9,17 +9,15 @@ export default defineConfig({
   },
   build: {
     target: 'esnext',
-    minify: 'terser',
-    terserOptions: {
-      compress: { drop_console: true, drop_debugger: true }
-    },
     rollupOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom'],
-          'leaflet-vendor': ['leaflet', 'react-leaflet'],
-          'recharts-vendor': ['recharts'],
-          'lucide-vendor': ['lucide-react']
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+             if (id.includes('react')) return 'react-vendor';
+             if (id.includes('leaflet')) return 'leaflet-vendor';
+             if (id.includes('recharts')) return 'recharts-vendor';
+             return 'vendor';
+          }
         }
       }
     }
