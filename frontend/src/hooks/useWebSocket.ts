@@ -21,8 +21,14 @@ export function useWebsocketsAndIncidents(apiUrl: string) {
   useEffect(() => {
     fetchIncidents();
     
-    // Convert http:// URL to ws://
-    const wsUrl = apiUrl.replace(/^http/, 'ws').replace('/api/incidents', '/ws');
+    // Convert http:// URL to ws:// or use relative protocol
+    let wsUrl = '';
+    if (apiUrl.startsWith('http')) {
+      wsUrl = apiUrl.replace(/^http/, 'ws').replace('/api/incidents', '/ws');
+    } else {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      wsUrl = `${protocol}//${window.location.host}/ws`;
+    }
     const ws = new WebSocket(wsUrl);
 
     ws.onopen = () => console.log("WebSocket Connected");

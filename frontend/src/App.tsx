@@ -13,7 +13,7 @@ import LoginPage from './components/LoginPage';
 import WeatherWidget from './components/WeatherWidget';
 import { useWebsocketsAndIncidents } from './hooks/useWebSocket';
 
-const API_URL = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:8000/api/incidents`;
+const API_URL = import.meta.env.VITE_API_URL || `/api/incidents`;
 const CENTER_JUNIN: [number, number] = [-12.06, -75.20];
 const FLOOD_ZONE: [number, number][] = [
   [-12.05, -75.21], [-12.05, -75.19], [-12.07, -75.19], [-12.07, -75.21]
