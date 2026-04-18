@@ -27,7 +27,7 @@ import {
 
 const BASE_URL = import.meta.env.VITE_API_URL
   ? import.meta.env.VITE_API_URL.replace('/api/incidents', '')
-  : `http://${window.location.hostname}:8000`;
+  : (import.meta.env.DEV ? `http://${window.location.hostname}:8000` : '');
 const API_URL = `${BASE_URL}/api/incidents`;
 const CENTER_JUNIN: [number, number] = [-12.06, -75.20];
 const OPERATIONAL_BASES = [

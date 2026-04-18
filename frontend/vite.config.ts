@@ -9,16 +9,10 @@ export default defineConfig({
   },
   build: {
     target: 'esnext',
+    cssCodeSplit: false,
     rollupOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules')) {
-             if (id.includes('react')) return 'react-vendor';
-             if (id.includes('leaflet')) return 'leaflet-vendor';
-             if (id.includes('recharts')) return 'recharts-vendor';
-             return 'vendor';
-          }
-        }
+        inlineDynamicImports: true,
       }
     }
   }

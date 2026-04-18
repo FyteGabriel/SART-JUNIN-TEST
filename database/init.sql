@@ -35,10 +35,10 @@ CREATE TABLE IF NOT EXISTS usuarios (
 -- Usuarios por defecto (hash SHA-256 de contraseñas demo)
 -- admin/adm123, brigada/bri123, monitor/mon123, almacen/alm123
 INSERT INTO usuarios (username, password_hash, role) VALUES
-  ('admin',   '87f3c5b6b1f8e0e7e6e4d3c2b1a09f8e7d6c5b4a3929180706050403020100', 'admin'),
-  ('brigada', 'abc123hash_placeholder', 'brigada'),
-  ('monitor', 'mon123hash_placeholder', 'admin'),
-  ('almacen', 'alm123hash_placeholder', 'brigada')
+  ('admin',   'fcef631eab0be0f69d940e737b136e0cbcf4f6f1de81f50822862002655af92e', 'admin'),
+  ('brigada', '3e51eca176b8617dd3dbce4d9cba5a85cab5486ee3d399780d03a4516aeb7b19', 'brigada'),
+  ('monitor', '6876a3e3c1302c02b121b2048a72dc6a3f50268792295bdaa618138a725bf22c', 'admin'),
+  ('almacen', 'b6f302e5f60b08fa629dfd0ad5e15a84ef8a8fea5dc723140dd78aad94df1646', 'brigada')
 ON CONFLICT (username) DO NOTHING;
 
 -- ─── TABLA: Recursos de Inventario ─────────────────────
