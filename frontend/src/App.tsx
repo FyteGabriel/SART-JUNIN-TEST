@@ -25,14 +25,10 @@ import {
   clearAuth,
 } from './hooks/useWebSocket';
 
-<<<<<<< HEAD
-const API_URL = import.meta.env.VITE_API_URL || `/api/incidents`;
-=======
 const BASE_URL = import.meta.env.VITE_API_URL
   ? import.meta.env.VITE_API_URL.replace('/api/incidents', '')
   : `http://${window.location.hostname}:8000`;
 const API_URL = `${BASE_URL}/api/incidents`;
->>>>>>> e1ab8c3 (version alfa: Rediseño UX ciudadano, geolocalización regional avanzada vía OSRM, interfaz adaptativa móvil y limpieza general)
 const CENTER_JUNIN: [number, number] = [-12.06, -75.20];
 const OPERATIONAL_BASES = [
   // Huancayo (Centro)
